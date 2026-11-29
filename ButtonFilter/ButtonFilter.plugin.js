@@ -1,5 +1,5 @@
 /**
- * @name Button Filter
+ * @name ButtonFilter
  * @author yBO
  * @version 1.0.0
  * @description Hides individual buttons completely: chat bar (gift, GIF, sticker, emoji, apps, …), channel header (threads, notifications, pins, member list, search, …), and a lot of other buttons.
