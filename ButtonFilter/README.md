@@ -2,10 +2,6 @@
 
 Hides individual Discord buttons completely, without leaving gaps. Every button has its own switch in the plugin settings.
 
-**[Download ButtonFilter.plugin.js](https://raw.githubusercontent.com/aaskjer/BDPlugins/main/ButtonFilter/ButtonFilter.plugin.js)** (right-click → *Save link as…*), then put it into your BetterDiscord plugins folder.
-
-## What it can hide
-
 The settings are grouped by where the buttons are on screen:
 
 | Category | Buttons |
@@ -25,10 +21,6 @@ The settings are grouped by where the buttons are on screen:
 Buttons that Discord only shows sometimes (for example in DMs or during a call) are added to their category once they have been on screen.
 
 When every button in a bar or group is hidden, the empty bar or group is hidden as well.
-
-## How it works
-
-Buttons are recognised by markers in Discord's code (React keys, component code, icon names) rather than by their tooltip text, so the plugin works with Discord in any language. Hiding is done with a stylesheet, so it survives Discord redrawing its interface.
 
 ## Notes
 
