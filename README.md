@@ -1,0 +1,2 @@
+# BDPlugins
+Plugins for BetterDiscord
