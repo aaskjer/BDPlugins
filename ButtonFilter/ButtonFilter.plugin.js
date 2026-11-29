@@ -10,14 +10,11 @@
 const { React, Webpack, Webpack: { Filters }, Data, DOM, UI, ReactUtils } = BdApi,
 
 	PLUGIN_ID = "ButtonFilter",
-	//Settings of the plugin's earlier name are taken over once
 	LEGACY_ID = "ChatButtonFilter",
 	STYLE_ID = "ButtonFilterStyle",
-	//Attribute we put on every discovered button so CSS can target it, independent of Discord's language
 	ATTR = "data-bf-id",
 	BUTTON_SELECTOR = "button, [role='button']",
 
-	//Settings categories, in screen order: the left side from top to bottom, then the main area
 	CATEGORIES = [
 		{ id: "top", name: "Top Bar" },
 		{ id: "servers", name: "Server List" },
@@ -31,16 +28,6 @@ const { React, Webpack, Webpack: { Filters }, Data, DOM, UI, ReactUtils } = BdAp
 		{ id: "call", name: "Voice Call Screen" }
 	],
 
-	//Button bars whose buttons get discovered automatically, listed in the settings category
-	//named by "category" (or by their own ID). Each bar tells its buttons apart in a way that is
-	//the same in every language:
-	//- by default, the React key Discord gives each button ("gift", "pins", …)
-	//- signatures: a piece of text that only appears in the code of the component drawing that button
-	//- byIcon: the name of the button's icon component ("ScreenArrowIcon", …); iconFallback: only if
-	//  no signature matched
-	//deep: the buttons sit in small groups instead of directly in the bar, so every button is looked at.
-	//groups: those groups, hidden once all their buttons are (with hideWhenEmpty).
-	//menuSelector: the arrow next to a button that opens its options gets the button's ID + "Menu".
 	ZONES = [
 		{
 			id: "chat", prefix: "", labelFallback: true,
@@ -81,7 +68,6 @@ const { React, Webpack, Webpack: { Filters }, Data, DOM, UI, ReactUtils } = BdAp
 			order: ["activity:ScreenArrowIcon"]
 		},
 		{
-			//Control bar at the bottom of a voice call
 			id: "call", prefix: "call:", labelFallback: true, iconFallback: true, hideWhenEmpty: true, deep: true,
 			selector: `[class^="bottomControls_"]`,
 			groups: [`[class*="attachedCaretButtonContainer_"]`, `[class^="buttonSection_"]`],
@@ -101,15 +87,12 @@ const { React, Webpack, Webpack: { Filters }, Data, DOM, UI, ReactUtils } = BdAp
 				"call:soundboard", "call:more", "call:disconnect", "call:popout", "call:fullscreen"]
 		},
 		{
-			//Big buttons in the middle of a voice call while you're alone in it
 			id: "callTile", category: "call", prefix: "callTile:", labelFallback: true, byIcon: true, hideWhenEmpty: true,
 			selector: `[class*="singleUserRoot_"] > [class^="stack_"]`,
 			order: ["callTile:UserPlusIcon", "callTile:AppsIcon"]
 		}
 	],
 
-	//English names for the IDs we know. Other IDs get a name made from the ID itself;
-	//only buttons found by their tooltip text show that text, in Discord's language.
 	DEFAULT_NAMES = {
 		"gift": "Send a Gift",
 		"gif": "GIF",
@@ -167,7 +150,6 @@ const { React, Webpack, Webpack: { Filters }, Data, DOM, UI, ReactUtils } = BdAp
 		"callTile:AppsIcon": "Choose an Activity (big button)"
 	},
 
-	//Short explanations shown under a switch where its name alone isn't enough
 	NOTES = {
 		"header:calls": "Hides both the voice call and the video call button.",
 		"expression": "Replaces GIF, Sticker and Emoji when the window is narrow.",
@@ -175,8 +157,6 @@ const { React, Webpack, Webpack: { Filters }, Data, DOM, UI, ReactUtils } = BdAp
 		"callTile:AppsIcon": "Shown in the middle of the call while you're alone in it."
 	},
 
-	//Buttons that aren't in a bar we scan: matched by language-independent markers first,
-	//tooltip text (German + English) only as a fallback. category: where they're listed in the settings.
 	FIXED_BUTTONS = [
 		{
 			id: "ui:back", name: "Back", category: "top", note: "Desktop app only.",
@@ -236,12 +216,10 @@ const { React, Webpack, Webpack: { Filters }, Data, DOM, UI, ReactUtils } = BdAp
 		}
 	],
 
-	//Containers that are hidden too once all their buttons are, so no empty space is left
 	CONTAINERS = [
 		{ ids: ["ui:back", "ui:forward"], selector: `[class*="backForwardButtons_"]` }
 	],
 
-	//Old setting IDs that are now handled by the header zone
 	MIGRATE = {
 		"ui:threads": "header:browser",
 		"ui:notifications": "header:notifications",
@@ -251,14 +229,11 @@ const { React, Webpack, Webpack: { Filters }, Data, DOM, UI, ReactUtils } = BdAp
 
 function guildNavSelectors(listItemId) {
 	const item = `[data-list-item-id="${listItemId}"]`;
-	//Hide the whole list entry so no gap is left, and the button itself in case the wrapper changes
 	return [`[data-list-id="guildsnav"] [class^="listItem_"]:has(${item})`, item];
 }
 
 function dmListSelectors(name) {
-	//The ID looks like "private-channels-uid_11___shop"; the number in the middle can change
 	const link = `a[data-list-item-id^="private-channels-"][data-list-item-id$="___${name}"]`;
-	//Hide the whole list entry so no gap is left, and the link itself in case the wrapper changes
 	return [`li:has(> [class^="interactive_"] > ${link})`, link];
 }
 
@@ -276,8 +251,6 @@ function zoneOf(id) {
 	return ZONES.find(zone => zone.prefix && id.startsWith(zone.prefix)) ?? ZONES[0];
 }
 
-//An English name made from the ID ("safety_tools" → "Safety Tools", "GroupPlusIcon" → "Group Plus").
-//Null for IDs made from tooltip text, which only exist in Discord's language.
 function nameFromId(id) {
 	const name = id.slice(zoneOf(id).prefix.length);
 	if (!name || name.startsWith("label:"))
@@ -288,7 +261,6 @@ function nameFromId(id) {
 		.replace(/\b\w/g, char => char.toUpperCase());
 }
 
-//Load a setting, taking it over from the old plugin name if this one has none yet
 function load(key) {
 	let value = Data.load(PLUGIN_ID, key);
 	if (value === undefined) {
@@ -307,7 +279,6 @@ function getFiber(el) {
 	return fiberKey ? el[fiberKey] : null;
 }
 
-//Source code of a component (plain, memo or forwardRef), cached because it never changes
 const sources = new WeakMap();
 function sourceOf(type) {
 	const fn = typeof type === "function" ? type : type?.render ?? type?.type?.render ?? type?.type;
@@ -325,11 +296,10 @@ function sourceOf(type) {
 	return sources.get(fn);
 }
 
-//React keys between the button and its bar, e.g. "gift".
-//Index or channel-ID keys change between channels, so they're useless as an ID.
 function idByKey(el, container) {
 	const keys = [];
 	for (let fiber = getFiber(el), depth = 0; fiber && depth < 50; depth++, fiber = fiber.return) {
+		//Numeric keys (indexes, channel IDs) change between channels
 		if (fiber.stateNode === container)
 			return keys.length && !keys.every(k => /^\d+$/.test(k)) ? keys.reverse().join("/") : null;
 		if (fiber.key != null)
@@ -338,7 +308,6 @@ function idByKey(el, container) {
 	return null;
 }
 
-//The first component between the button and its bar whose code contains one of the signatures
 function idBySignature(el, container, signatures) {
 	for (let fiber = getFiber(el), depth = 0; fiber && depth < 60; depth++, fiber = fiber.return) {
 		if (fiber.stateNode === container)
@@ -352,7 +321,6 @@ function idBySignature(el, container, signatures) {
 	return null;
 }
 
-//Discord's icon components keep their names ("ScreenArrowIcon"), even in the minified app
 function idByIcon(el) {
 	for (const svg of el.querySelectorAll("svg"))
 		for (let fiber = getFiber(svg), depth = 0; fiber && depth < 5; depth++, fiber = fiber.return) {
@@ -363,31 +331,24 @@ function idByIcon(el) {
 	return null;
 }
 
-
 module.exports = class ButtonFilter {
 
 	start() {
-		//IDs of buttons the user switched off
 		this.disabled = new Set((load("disabled") ?? []).map(id => MIGRATE[id] ?? id));
 		Data.save(PLUGIN_ID, "disabled", [...this.disabled]);
-		//Every button we've discovered so far: { id: tooltip text }
 		this.known = load("known") ?? {};
-		//Extra tooltip texts typed in by the user
 		this.custom = load("custom") ?? "";
-		//Which settings categories are expanded: { categoryId: shown }
 		this.drawers = Data.load(PLUGIN_ID, "drawers") ?? {};
 
 		this.updateStyle();
 
 		this.zoneSelectors = Object.fromEntries(ZONES.map(zone => [zone.id, zone.selector]));
-		//Discord's class module for the chat bar, if BetterDiscord can find it
 		const chatClass = Webpack.getModule(Filters.byKeys("buttons", "inner"))?.buttons?.split(" ")[0];
 		if (chatClass)
 			this.zoneSelectors.chat = `.${chatClass}`;
 
 		this.scan();
 
-		//Discord re-renders these bars all the time; tag new buttons as they appear
 		this.observer = new MutationObserver(() => this.scheduleScan());
 		this.observer.observe(document.body, { childList: true, subtree: true });
 	}
@@ -405,12 +366,10 @@ module.exports = class ButtonFilter {
 	}
 
 	getSettingsPanel() {
-		//Pick up whatever is on screen right now
 		this.scan();
 
 		const textStyle = { color: "var(--text-default, var(--text-normal, #dbdee1))", marginBottom: "16px", lineHeight: "1.4" },
 			drawers = this.drawers ?? {},
-			//Collapsed until opened once, so the list stays short
 			category = (id, name, settings) => ({ type: "category", id, name, collapsible: true, shown: drawers[id] ?? false, settings }),
 			toggle = (id, name, note) => ({ type: "switch", id, name, note: note ?? "", value: !this.disabled.has(id) }),
 			settings = [];
@@ -454,7 +413,6 @@ module.exports = class ButtonFilter {
 					else
 						this.setVisible(id, value);
 				},
-				//Remember which categories are collapsed
 				getDrawerState: (id, shownByDefault) => this.drawers?.[id] ?? shownByDefault,
 				onDrawerToggle: (id, shown) => this.setDrawer(id, shown)
 			})
@@ -486,8 +444,7 @@ module.exports = class ButtonFilter {
 		return (this.custom ?? "").split(",").map(label => label.trim()).filter(Boolean);
 	}
 
-	//Hide everything with one stylesheet; survives React re-renders.
-	//One rule per selector, so a single selector Discord doesn't like can't break the others.
+	//One rule per selector, so a selector the browser rejects doesn't drop the others
 	updateStyle() {
 		const selectors = [];
 
@@ -503,7 +460,6 @@ module.exports = class ButtonFilter {
 			if (container.ids.every(id => this.disabled.has(id)))
 				selectors.push(container.selector);
 
-		//A bar (or a group in it) with nothing but hidden buttons left is hidden as well
 		for (const zone of ZONES) {
 			if (!zone.hideWhenEmpty)
 				continue;
@@ -528,7 +484,6 @@ module.exports = class ButtonFilter {
 			DOM.addStyle(STYLE_ID, selectors.map(selector => `${selector} { display: none !important; }`).join("\n"));
 	}
 
-	//At most one scan per frame, no matter how many DOM mutations happen
 	scheduleScan() {
 		if (this.scanFrame)
 			return;
@@ -539,9 +494,7 @@ module.exports = class ButtonFilter {
 		});
 	}
 
-	//Give every button in every known bar a stable ID attribute.
-	//Already tagged buttons are checked again, because React may reuse an element for a different
-	//button (e.g. "Stream Game" turning into "Stop Streaming").
+	//Tagged buttons are re-checked: React reuses elements (e.g. Stream Game → Stop Streaming)
 	scan() {
 		if (!this.zoneSelectors)
 			return;
@@ -551,7 +504,6 @@ module.exports = class ButtonFilter {
 		for (const zone of ZONES)
 			for (const container of document.querySelectorAll(this.zoneSelectors[zone.id]))
 				for (const el of zone.deep ? container.querySelectorAll(BUTTON_SELECTOR) : container.children) {
-					//Skip wrappers that aren't actually buttons
 					if (!el.matches(BUTTON_SELECTOR) && !el.querySelector(BUTTON_SELECTOR))
 						continue;
 
@@ -582,13 +534,11 @@ module.exports = class ButtonFilter {
 		if (!id && !zone.signatures && !zone.byIcon)
 			id = idByKey(el, container);
 		if (id) {
-			//The options arrow lives in the same component as its button
 			if (zone.menuSelector && (el.matches(zone.menuSelector) || /^Chevron/.test(idByIcon(el) ?? "")))
 				id += "Menu";
 			return zone.prefix + id;
 		}
 
-		//Last resort: the tooltip text, which depends on Discord's language
 		if (!zone.labelFallback)
 			return null;
 
